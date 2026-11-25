@@ -1,0 +1,8 @@
+.env
+.env.*
+node_modules
+dist
+__pycache__
+scripts/__pycache__
+scripts/batches/__pycache__
+scripts/warmups/__pycache__

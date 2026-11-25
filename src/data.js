@@ -1,0 +1,97 @@
+// [LC number, title, leetcode slug, difficulty]
+export const STATIONS = [
+  { name: "Arrays & Hashing", short: "Arrays", days: [1, 7],
+    key: "A hash map turns an O(n²) search into O(n). Most array problems start here.",
+    probs: [[1,"Two Sum","two-sum","EASY"],[217,"Contains Duplicate","contains-duplicate","EASY"],[49,"Group Anagrams","group-anagrams","MED"],[347,"Top K Frequent Elements","top-k-frequent-elements","MED"],[238,"Product of Array Except Self","product-of-array-except-self","MED"],[560,"Subarray Sum Equals K","subarray-sum-equals-k","MED"],[128,"Longest Consecutive Sequence","longest-consecutive-sequence","MED"]] },
+  { name: "Pointers, Windows & Binary Search", short: "Windows", days: [8, 14],
+    key: "Sorted input or a contiguous range? Move pointers, not nested loops. Binary search also works on the answer (Koko).",
+    probs: [[15,"3Sum","3sum","MED"],[11,"Container With Most Water","container-with-most-water","MED"],[42,"Trapping Rain Water","trapping-rain-water","HARD"],[3,"Longest Substring Without Repeating Characters","longest-substring-without-repeating-characters","MED"],[76,"Minimum Window Substring","minimum-window-substring","HARD"],[33,"Search in Rotated Sorted Array","search-in-rotated-sorted-array","MED"],[153,"Find Minimum in Rotated Sorted Array","find-minimum-in-rotated-sorted-array","MED"],[875,"Koko Eating Bananas","koko-eating-bananas","MED"]] },
+  { name: "Linked List & Stack", short: "Lists", days: [15, 21],
+    key: "Draw the pointers before you code. A monotonic stack answers \"next greater / smaller\" in O(n).",
+    probs: [[206,"Reverse Linked List","reverse-linked-list","EASY"],[141,"Linked List Cycle","linked-list-cycle","EASY"],[146,"LRU Cache","lru-cache","MED"],[23,"Merge k Sorted Lists","merge-k-sorted-lists","HARD"],[20,"Valid Parentheses","valid-parentheses","EASY"],[739,"Daily Temperatures","daily-temperatures","MED"],[84,"Largest Rectangle in Histogram","largest-rectangle-in-histogram","HARD"]] },
+  { name: "Trees & BST", short: "Trees", days: [22, 29],
+    key: "Ask one question: what does each node return to its parent? DFS for depth and paths, BFS for levels.",
+    probs: [[104,"Maximum Depth of Binary Tree","maximum-depth-of-binary-tree","EASY"],[102,"Binary Tree Level Order Traversal","binary-tree-level-order-traversal","MED"],[98,"Validate Binary Search Tree","validate-binary-search-tree","MED"],[230,"Kth Smallest Element in a BST","kth-smallest-element-in-a-bst","MED"],[236,"Lowest Common Ancestor of a Binary Tree","lowest-common-ancestor-of-a-binary-tree","MED"],[105,"Construct Binary Tree from Preorder and Inorder","construct-binary-tree-from-preorder-and-inorder-traversal","MED"],[124,"Binary Tree Maximum Path Sum","binary-tree-maximum-path-sum","HARD"],[297,"Serialize and Deserialize Binary Tree","serialize-and-deserialize-binary-tree","HARD"]] },
+  { name: "Heaps, Intervals & Greedy", short: "Heaps", days: [30, 35],
+    key: "\"Top K\" or \"median\" means a heap. Interval problems: sort by start time first.",
+    probs: [[215,"Kth Largest Element in an Array","kth-largest-element-in-an-array","MED"],[295,"Find Median from Data Stream","find-median-from-data-stream","HARD"],[621,"Task Scheduler","task-scheduler","MED"],[56,"Merge Intervals","merge-intervals","MED"],[435,"Non-overlapping Intervals","non-overlapping-intervals","MED"],[55,"Jump Game","jump-game","MED"],[134,"Gas Station","gas-station","MED"]] },
+  { name: "Graphs", short: "Graphs", days: [36, 43],
+    key: "A grid is a graph. BFS for fewest steps, DFS to count regions, topo sort for order, union-find for cycles, Dijkstra for weights.",
+    probs: [[200,"Number of Islands","number-of-islands","MED"],[133,"Clone Graph","clone-graph","MED"],[994,"Rotting Oranges","rotting-oranges","MED"],[417,"Pacific Atlantic Water Flow","pacific-atlantic-water-flow","MED"],[207,"Course Schedule","course-schedule","MED"],[684,"Redundant Connection","redundant-connection","MED"],[743,"Network Delay Time","network-delay-time","MED"],[127,"Word Ladder","word-ladder","HARD"]] },
+  { name: "Backtracking & DP", short: "DP", days: [44, 53],
+    key: "Backtracking: choose, explore, un-choose. DP is that same recursion with a memory.",
+    probs: [[78,"Subsets","subsets","MED"],[39,"Combination Sum","combination-sum","MED"],[79,"Word Search","word-search","MED"],[70,"Climbing Stairs","climbing-stairs","EASY"],[198,"House Robber","house-robber","MED"],[322,"Coin Change","coin-change","MED"],[300,"Longest Increasing Subsequence","longest-increasing-subsequence","MED"],[139,"Word Break","word-break","MED"],[416,"Partition Equal Subset Sum","partition-equal-subset-sum","MED"],[62,"Unique Paths","unique-paths","MED"],[1143,"Longest Common Subsequence","longest-common-subsequence","MED"],[72,"Edit Distance","edit-distance","MED"]] },
+  { name: "Tries + Mock Week", short: "Mocks", days: [54, 60],
+    probs: [[208,"Implement Trie","implement-trie-prefix-tree","MED"],[211,"Add and Search Words","design-add-and-search-words-data-structure","MED"],[212,"Word Search II","word-search-ii","HARD"]] },
+];
+
+export const MOCK = [
+  { d: 54, h: "Tries", p: [208, 211] },
+  { d: 55, h: "Trie + backtracking", p: [212], t: "The last must-do problem." },
+  { d: 56, h: "Mock 1", t: "2 Medium problems, 45 minutes, timer on, solve out loud." },
+  { d: 57, h: "Hard re-solve", t: "Re-solve all 9 Hard problems from scratch, no peeking." },
+  { d: 58, h: "Mock 2 + behavioural", t: "Write 6 STAR stories. Amazon asks Leadership Principle questions." },
+  { d: 59, h: "Mock 3", t: "A friend plays interviewer. Explain every line as you code." },
+  { d: 60, h: "Final lap", t: "Read your mistake log end to end. Start applying." },
+];
+
+export const ROUTINE = [
+  ["0:00", "20 min", "Warm-up", "Re-solve one problem from 3 days ago. No hints."],
+  ["0:20", "60 min", "Core problem", "Today's 1–2 problems. Stuck 25 min? Read a hint. 45 min? Read the solution, close it, re-code from memory."],
+  ["1:20", "40 min", "Same pattern, again", "2 more problems from the \"Similar Questions\" list."],
+  ["2:00", "10 min", "Mistake log", "3 lines: the pattern, the trick, where you got stuck."],
+];
+
+export const STEPS = [
+  ["1. Clarify", "Inputs, sizes, edge cases."],
+  ["2. Brute force", "Say it and its Big-O."],
+  ["3. Optimise", "Name the pattern."],
+  ["4. Code", "Clean names, no rush."],
+  ["5. Test", "Dry run an edge case."],
+];
+
+// One entry per station, same order as STATIONS
+export const INFO = [
+  { what: "An array stores items side by side and reaches any item by its position (index). A hash map is a lookup table: a hash function turns a key into a slot number, so you jump straight to the value instead of searching.",
+    use: "Counting, de-duplicating, grouping and asking “have I seen this before?” in O(1) instead of scanning the whole list. It turns many O(n²) loops into O(n).",
+    real: "A coat check. You hand over a coat and get ticket #42. Later, the attendant goes straight to hook 42 without looking through every coat.",
+    industry: "Redis and Memcached caches, session stores, database indexes, Python dict / Java HashMap. Fraud systems use them to check instantly whether a card or device was seen before.",
+    cap: "key → hash() → slot. Lookup cost doesn't depend on how many items are stored." },
+  { what: "Two pointers walk an array from both ends (or at different speeds). A sliding window is a range that grows and shrinks as it moves. Binary search repeatedly halves a sorted range, and can also search over possible answers.",
+    use: "Replace nested loops with a single pass (O(n)) or a halving search (O(log n)). Anything about a contiguous range or sorted data usually starts here.",
+    real: "Finding a word in a paper dictionary: open the middle, decide left or right, repeat. A sliding window is like “my steps over the last 7 days”, moving forward one day at a time.",
+    industry: "API rate limiters (max N requests in the last minute), rolling averages on monitoring dashboards, git bisect to find the commit that broke a build, and index lookups inside databases.",
+    cap: "Top: two pointers close in on a pair. Middle: a window slides. Bottom: binary search halves the range." },
+  { what: "A linked list is a chain of nodes where each node holds a value and a pointer to the next node. A stack is last-in, first-out: you only add and remove at the top. A monotonic stack keeps its items in sorted order.",
+    use: "Insert or delete in the middle without shifting everything. Stacks handle undo, nesting and matching (brackets), and a monotonic stack finds the “next greater / smaller” item in O(n).",
+    real: "A scavenger hunt: each clue tells you where the next one is. A stack is a pile of plates: you only take or add at the top.",
+    industry: "LRU caches in CDNs and Redis (a linked list plus a hash map), undo/redo in editors, the browser back button, the call stack in every program, and bracket matching in compilers.",
+    cap: "Left: each node points to the next. Right: a stack — push and pop happen only at the top." },
+  { what: "A tree is a hierarchy: one root, and each node has children. In a binary search tree (BST) every node's left side is smaller and its right side is larger, so each comparison throws away half the tree.",
+    use: "Model anything hierarchical and search sorted data in O(log n) when the tree is balanced. Most tree problems come down to one question: what does each node return to its parent?",
+    real: "A family tree or a company org chart. Folders on your computer are a tree too.",
+    industry: "File systems, the HTML DOM in every browser, database indexes (B-trees), autocomplete, and decision trees in machine learning.",
+    cap: "Searching for 6 in a BST: 8 → 3 → 6. Three steps, not a scan of every node." },
+  { what: "A heap is a tree that always keeps the smallest (or largest) item on top. Intervals are ranges like “10:00 to 11:30”. Greedy means picking the best choice right now and never looking back.",
+    use: "Heaps answer “top K”, “median” and “next most urgent” fast. Sorting intervals by start time lets you merge, count overlaps and schedule. Greedy solves problems where a local best choice leads to the global best.",
+    real: "Hospital triage: the most urgent patient is seen first, whoever arrived earlier. Booking meeting rooms is an interval problem: which meetings overlap?",
+    industry: "Priority queues in OS and job schedulers, calendar apps merging busy slots to show free time, leaderboards and top-K trending lists, and ad auctions picking the top bidders.",
+    cap: "Left: a min-heap keeps the smallest on top. Right: overlapping intervals merge into one." },
+  { what: "A graph is a set of nodes connected by edges: any network of relationships. A grid is a graph too. BFS finds fewest steps, DFS explores or counts regions, topological sort gives an order, union-find detects cycles, Dijkstra handles weighted paths.",
+    use: "Model routes, networks and dependencies, and answer questions like “shortest path”, “is everything connected?” and “what order do I do these in?”.",
+    real: "A metro map: stations are nodes, tracks are edges, and finding the quickest route between two stations is a graph problem. So is a network of friends.",
+    industry: "Google Maps routing, friend suggestions on social networks, dependency resolution in npm and build tools (topological sort), and packet routing on the internet.",
+    cap: "Shortest path from A to F is highlighted: A → B → D → F." },
+  { what: "Backtracking tries a choice, explores what follows, then undoes the choice and tries the next (choose, explore, un-choose). Dynamic programming (DP) is that same recursion with a memory: it saves each sub-answer so it never computes it twice.",
+    use: "Backtracking enumerates possibilities (subsets, combinations, puzzles). DP finds the best, fewest or number of ways when the problem is made of overlapping smaller problems.",
+    real: "Solving a maze: walk down a path, hit a dead end, step back and try another. DP is like writing a sub-total on paper so you never re-add the same numbers.",
+    industry: "Spell checkers (edit distance), git diff (longest common subsequence), route and resource optimisation, speech recognition, and regex engines.",
+    cap: "Computing fib(4) the slow way repeats fib(2) (pink). DP caches it, so each value is computed once." },
+  { what: "A trie (prefix tree) stores words one letter per node, so words that start the same share the same path from the root. Nodes marked pink are where a word ends.",
+    use: "Find every word with a given prefix in time proportional to the prefix length, regardless of how many words are stored. Perfect for autocomplete and word-search puzzles.",
+    real: "The tabbed index of a paper phone book, or typing “ca” on your phone and seeing only names that start with “ca”.",
+    industry: "Search-box autocomplete, IDE code completion, spell checkers, and IP routing tables (longest-prefix match).",
+    cap: "A trie holding tea, ten, to and dog. Shared prefixes (t, te) are stored once." },
+];
+
+export const ALL = STATIONS.flatMap((s) => s.probs);

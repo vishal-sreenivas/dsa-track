@@ -76,10 +76,16 @@ export function useProgress() {
     } else setStatus("synced");
   }, [done, user]);
 
-  const reset = useCallback(async () => {
-    setDone({});
+  // subject: "sql" resets only SQL progress (keys start with "sq"), "dsa" only DSA progress, undefined resets everything
+  const reset = useCallback(async (subject) => {
+    const isSql = (k) => k.startsWith("sq");
+    const drop = (k) => !subject || (subject === "sql" ? isSql(k) : !isSql(k));
+    setDone((d) => Object.fromEntries(Object.entries(d).filter(([k]) => !drop(k))));
     if (supabase && user) {
-      const { error } = await supabase.from("progress").delete().eq("user_id", user.id);
+      let q = supabase.from("progress").delete().eq("user_id", user.id);
+      if (subject === "sql") q = q.like("item_id", "sq%");
+      else if (subject === "dsa") q = q.not("item_id", "like", "sq%");
+      const { error } = await q;
       if (error) { console.error(error); setStatus("error"); }
     }
   }, [user]);

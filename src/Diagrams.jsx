@@ -5,7 +5,7 @@ import React, { useEffect, useRef, useState } from "react";
 /* while the diagram is on screen. With "reduce motion" it stays on    */
 /* `staticAt`, a finished-looking frame.                               */
 /* ------------------------------------------------------------------ */
-function useStep(n, ms, staticAt) {
+export function useStep(n, ms, staticAt) {
   const ref = useRef(null);
   const [s, setS] = useState(0);
   useEffect(() => {
@@ -25,7 +25,7 @@ function useStep(n, ms, staticAt) {
 }
 
 /* ---------- SVG helpers (colours come from .dg CSS classes) ---------- */
-const Svg = ({ children, h = 200, innerRef }) => (
+export const Svg = ({ children, h = 200, innerRef }) => (
   <svg ref={innerRef} className="dg" viewBox={`0 0 440 ${h}`} role="img" xmlns="http://www.w3.org/2000/svg">
     <defs>
       <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -39,27 +39,27 @@ const Svg = ({ children, h = 200, innerRef }) => (
   </svg>
 );
 const cls = (base, hot, ring) => base + (hot ? " hot" : "") + (ring ? " ring" : "");
-const Box = ({ x, y, w, h, t, hot, ring, op = 1, r = 6 }) => (
+export const Box = ({ x, y, w, h, t, hot, ring, op = 1, r = 6 }) => (
   <g style={{ opacity: op, transition: "opacity .4s" }}>
     <rect className={cls("bx", hot, ring)} x={x} y={y} width={w} height={h} rx={r} />
     {t !== undefined && <text x={x + w / 2} y={y + h / 2}>{t}</text>}
   </g>
 );
-const Dot = ({ x, y, t, hot, ring, op = 1, r = 17 }) => (
+export const Dot = ({ x, y, t, hot, ring, op = 1, r = 17 }) => (
   <g style={{ opacity: op, transition: "opacity .4s" }}>
     <circle className={cls("bx", hot, ring)} cx={x} cy={y} r={r} />
     <text x={x} y={y}>{t}</text>
   </g>
 );
-const Ln = ({ x1, y1, x2, y2, hot, arrow, op = 1 }) => (
+export const Ln = ({ x1, y1, x2, y2, hot, arrow, op = 1 }) => (
   <line className={cls("ln", hot)} x1={x1} y1={y1} x2={x2} y2={y2} style={{ opacity: op }}
         markerEnd={arrow ? `url(#${hot ? "ahp" : "ah"})` : undefined} />
 );
-const T = ({ x = 0, y = 0, children, c = "mute", anchor }) => (
+export const T = ({ x = 0, y = 0, children, c = "mute", anchor }) => (
   <text className={c} x={x} y={y} style={anchor ? { textAnchor: anchor } : undefined}>{children}</text>
 );
 // a group that glides to (x, y)
-const Mv = ({ x = 0, y = 0, op = 1, children }) => (
+export const Mv = ({ x = 0, y = 0, op = 1, children }) => (
   <g className="mv" style={{ transform: `translate(${x}px, ${y}px)`, opacity: op }}>{children}</g>
 );
 

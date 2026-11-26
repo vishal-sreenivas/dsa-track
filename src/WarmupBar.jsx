@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from "react";
 
-const KEY = "dsa60-warmup";
+const DEFAULT_KEY = "dsa60-warmup";
 const todayKey = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
-const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
-const write = (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch {} };
+const makeStore = (KEY) => ({
+  read: () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } },
+  write: (o) => { try { localStorage.setItem(KEY, JSON.stringify(o)); } catch {} },
+});
 const rnd = (list) => list[Math.floor(Math.random() * list.length)];
 
 /**
@@ -12,7 +14,8 @@ const rnd = (list) => list[Math.floor(Math.random() * list.length)];
  * posKey  : changes when your position changes → a new question is picked
  * Today's question is remembered, so refreshing doesn't change it; "Another" picks a different one.
  */
-export default function WarmupBar({ posKey, pool, label, relatedName, relatedLink, onTry }) {
+export default function WarmupBar({ posKey, pool, label, relatedName, relatedLink, onTry, storeKey = DEFAULT_KEY }) {
+  const { read, write } = makeStore(storeKey);
   const [open, setOpen] = useState(false);
   const [id, setId] = useState(null);
   const [hint, setHint] = useState(false);

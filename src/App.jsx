@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState } from "react";
+import React, { lazy, Suspense, useMemo, useState } from "react";
 import { STATIONS, MOCK, ROUTINE, STEPS, ALL, INFO } from "./data.js";
 import { DIAGRAMS } from "./Diagrams.jsx";
 import { useProgress } from "./useProgress.js";
@@ -8,6 +8,8 @@ import InfoCard from "./InfoCard.jsx";
 import WarmupBar from "./WarmupBar.jsx";
 import MockPanel from "./MockPanel.jsx";
 import { WARMUPS, WARMUP_START } from "./warmups.js";
+import { SubjectSwitch, useSubject } from "./Subject.jsx";
+import SqlTrack from "./SqlTrack.jsx";
 const Workspace = lazy(() => import("./judge/Workspace.jsx"));
 
 const pad = (n) => String(n).padStart(2, "0");
@@ -56,12 +58,16 @@ export default function App() {
   const [codeLc, setCodeLc] = useState(null);   // which problem is open in the code workspace
   const [warmId, setWarmId] = useState(null);   // which warm-up is open in the code workspace
   const [mockDay, setMockDay] = useState(null);  // which mock-week panel (56-59) is open
-  const { done, toggle, reset: resetAll, status, user, signOut } = auth;
-  const reset = () => { if (confirm("Reset all progress?")) resetAll(); };
+  const [subject, setSubject] = useSubject();
+  const { toggle, reset: resetAll, status, user, signOut } = auth;
+  // DSA only sees its own progress; SQL items are stored under "sq…" keys in the same table
+  const done = useMemo(() => Object.fromEntries(Object.entries(auth.done).filter(([k]) => !k.startsWith("sq"))), [auth.done]);
+  const reset = () => { if (confirm("Reset all DSA progress? (SQL progress is kept.)")) resetAll("dsa"); };
 
   // Supabase is configured → people must log in first
   if (auth.configured && auth.loading) return <div className="splash mono">Loading…</div>;
   if (auth.configured && (!user || auth.recovery)) return <AuthPage {...auth} />;
+  if (subject === "sql") return <div key="sql" className="subj-fade"><SqlTrack auth={auth} subject={subject} setSubject={setSubject} /></div>;
 
   const stDone = (s) => s.probs.filter((p) => done["lc" + p[0]]).length;
   const stComplete = (s, i) =>
@@ -238,11 +244,11 @@ export default function App() {
   }
 
   return (
-    <>
+    <div key="dsa" className="subj-fade">
     {/* ---------- landing ---------- */}
     <header className="landing">
       <nav className="lnav mono">
-        <b>@dsa-track</b>
+        <span className="brandrow"><b>@dsa-track</b><SubjectSwitch subject={subject} onChange={setSubject} /></span>
         <span className="sync">
           <i className={"sdot " + status} />
           <span className="hide-sm">{user ? user.email : STATUS[status]}</span>
@@ -417,6 +423,6 @@ export default function App() {
                  relatedName={wuRelName} relatedLink={wuRelLink}
                  onTry={(id) => (id.startsWith("hard-") ? setCodeLc(Number(id.slice(5))) : setWarmId(id))} />
     )}
-    </>
+    </div>
   );
 }

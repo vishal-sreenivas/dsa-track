@@ -6,9 +6,10 @@ import { indentWithTab } from "@codemirror/commands";
 import { python } from "@codemirror/lang-python";
 import { java } from "@codemirror/lang-java";
 import { cpp } from "@codemirror/lang-cpp";
+import { sql, SQLite } from "@codemirror/lang-sql";
 import { oneDark } from "@codemirror/theme-one-dark";
 
-const LANG = { python: () => python(), java: () => java(), c: () => cpp() };
+const LANG = { python: () => python(), java: () => java(), c: () => cpp(), sql: () => sql({ dialect: SQLite }) };
 
 const theme = EditorView.theme({
   "&": { height: "100%", backgroundColor: "#161618", fontSize: "13.5px" },

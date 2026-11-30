@@ -13,7 +13,7 @@ const snake = (t) => t.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/
 
 export const savedCode = (lc, lang) => { try { return localStorage.getItem(`dsa60-code-${lc}-${lang}`); } catch { return null; } };
 
-function inputText(sp, test) {
+export function inputText(sp, test) {
   if (sp.kind === "design") return `${JSON.stringify(test.in.ops)}, ${JSON.stringify(test.in.args)}`;
   if (sp.kind === "codec") return JSON.stringify(test.in);
   return test.in.map((v) => JSON.stringify(v)).join(", ");

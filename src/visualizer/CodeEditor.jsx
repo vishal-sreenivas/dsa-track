@@ -66,11 +66,13 @@ const theme = EditorView.theme({
  * Editable Python editor. `band` = { from, to } (1-based line numbers) to
  * highlight. Remount (via `key`) to load a different document.
  */
-export default function CodeEditor({ initial, band, onChange, language = "python" }) {
+export default function CodeEditor({ initial, band, onChange, onRun, onPlay, language = "python" }) {
   const host = useRef(null);
   const viewRef = useRef(null);
   const cb = useRef(onChange);
   cb.current = onChange;
+  const keys = useRef({ onRun, onPlay });
+  keys.current = { onRun, onPlay };
 
   useEffect(() => {
     const view = new EditorView({
@@ -81,7 +83,12 @@ export default function CodeEditor({ initial, band, onChange, language = "python
           lineNumbers(), highlightSpecialChars(), history(), drawSelection(), indentOnInput(), bracketMatching(),
           indentUnit.of("    "), EditorState.tabSize.of(4),
           (LANG[language] || python)(), syntaxHighlighting(highlight), theme, bandField, bandLayer,
-          keymap.of([...defaultKeymap, ...historyKeymap, indentWithTab]),
+          // Ctrl/Cmd + Enter = run the tests, Shift + Enter = run the visualization and play it
+          keymap.of([
+            { key: "Mod-Enter", run: () => { keys.current.onRun?.(); return !!keys.current.onRun; } },
+            { key: "Shift-Enter", run: () => { keys.current.onPlay?.(); return !!keys.current.onPlay; } },
+            ...defaultKeymap, ...historyKeymap, indentWithTab,
+          ]),
           EditorView.updateListener.of((u) => { if (u.docChanged) cb.current(u.state.doc.toString()); }),
         ],
       }),

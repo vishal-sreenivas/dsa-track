@@ -1,8 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Editor from "./Editor.jsx";
-import { LANGS, buildSource, checkLine, encodeTests, fixErrorLines, showInput, showOutput, starterCode } from "./codegen.js";
-import { runProgram, runnerInfo } from "./runClient.js";
+import { LANGS, showInput, showOutput, starterCode } from "./codegen.js";
+import { runTests } from "./runTests.js";
+import { runnerInfo } from "./runClient.js";
 
 const Rich = ({ text }) => text.split(/`([^`]+)`/).map((s, i) => (i % 2 ? <code key={i}>{s}</code> : <React.Fragment key={i}>{s}</React.Fragment>));
 const keyFor = (p, lang) => `dsa60-code-${p.id ?? p.lc}-${lang}`;
@@ -51,25 +52,12 @@ export default function Workspace({ src = "problems", lc, id, diff, slug, solved
   async function run() {
     if (!p || res?.running) return;
     setRes({ running: true });
-    const { source, offset } = buildSource(p, lang, code);
-    let out;
-    try { out = await runProgram(lang, source, encodeTests(p)); }
-    catch (e) { setRes({ error: e.message }); return; }
-    if (out.stage === "setup") return setRes({ error: out.error });
-    if (out.stage === "compile") return setRes({ status: "Compile Error", compile: fixErrorLines(out.compileError, lang, offset), via: out.via });
-
-    const lines = (out.stdout || "").split(/\r?\n/);
-    if (lines.length && lines[lines.length - 1] === "") lines.pop();
-    const tests = p.tests.map((t, i) => ({ ...checkLine(p, t.out, lines[i]), test: t }));
-    const pass = tests.filter((t) => t.ok).length;
-    const stderr = fixErrorLines((out.stderr || "").trim(), lang, offset);
-    let status = "Wrong Answer";
-    if (pass === tests.length) status = "Accepted";
-    else if (out.timedOut) status = "Time Limit Exceeded";
-    else if (tests.some((t) => t.error || t.missing) || out.code) status = "Runtime Error";
-    const firstFail = tests.findIndex((t) => !t.ok);
+    const r = await runTests(p, lang, code);
+    if (!r.tests) return setRes(r);
+    const firstFail = r.tests.findIndex((t) => !t.ok);
     setOpen(firstFail >= 0 ? { [firstFail]: true } : {});
-    setRes({ status, tests, pass, stderr, ms: out.ms, via: out.via, truncated: out.truncated });
+    setRes(r);
+    const status = r.status;
     if (status === "Accepted") {
       if (isWarm) window.dispatchEvent(new CustomEvent("dsa-warmup-solved", { detail: id }));
       else if (!solved) onSolved();

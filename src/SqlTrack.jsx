@@ -335,7 +335,7 @@ export default function SqlTrack({ auth, subject, setSubject }) {
 
       {vizId != null && (
         <Suspense fallback={null}>
-          <SqlVisualizer key={vizId} p={PROBLEM_BY_ID[vizId]} solved={solvedId(vizId)} onClose={() => setVizId(null)} />
+          <SqlVisualizer key={vizId} p={PROBLEM_BY_ID[vizId]} solved={solvedId(vizId)} onSolved={() => { if (!solvedId(vizId)) toggle("sq" + vizId); }} onClose={() => setVizId(null)} />
         </Suspense>
       )}
 

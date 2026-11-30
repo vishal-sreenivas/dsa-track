@@ -4,7 +4,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import CodeEditor from "../CodeEditor.jsx";
 import { loadSql } from "../../sql/engine.js";
-import { buildDb } from "../../sql/judge.js";
+import { buildDb, judge } from "../../sql/judge.js";
+import TestResults from "../TestResults.jsx";
 import { DATASETS } from "../../sql/datasets.js";
 import { buildSqlSteps, lineBand, formatSql } from "./sqlSteps.js";
 import "../viz.css";
@@ -27,7 +28,7 @@ const sqlKey = (p) => `dsa60-sql-${p.id}`;
 const savedSql = (p) => { try { return localStorage.getItem(sqlKey(p)); } catch { return null; } };
 const pretty = (sql) => { try { return formatSql(sql); } catch { return sql.trim(); } };
 
-export default function SqlVisualizer({ p, solved, onClose }) {
+export default function SqlVisualizer({ p, solved, onSolved, onClose }) {
   // "mine" = your own SQL (starts blank, shared with the Code workspace), "ref" = the reference solution
   const [src, setSrc] = useState("mine");
   const [seed, setSeed] = useState(0);
@@ -69,19 +70,34 @@ export default function SqlVisualizer({ p, solved, onClose }) {
 
   // re-run the stages whenever the SQL or the data changes (debounced while typing)
   const first = useRef(true);
+  const [force, setForce] = useState(0);      // Shift+Enter: re-run now and play
+  const autoPlay = useRef(false);
+  const [tests, setTests] = useState(null);   // "Run tests" result
   useEffect(() => {
     if (!SQL || blank) return;
     const t = setTimeout(() => {
       const r = buildSqlSteps(() => buildDb(SQL, p.ds, seed, !!p.fk), code, p.check);
-      if (r.error) { setError(r); return; }
+      if (r.error) { setError(r); autoPlay.current = false; return; }
       setError(null);
       setResult({ steps: r.steps, code });
       setIdx(0);
-      setPlaying(false);
-    }, first.current ? 0 : 500);
+      setPlaying(autoPlay.current);
+      autoPlay.current = false;
+    }, first.current || autoPlay.current ? 0 : 500);
     first.current = false;
     return () => clearTimeout(t);
-  }, [SQL, code, seed, p, blank]);
+  }, [SQL, code, seed, p, blank, force]);
+
+  const playNow = () => { if (blank) return; autoPlay.current = true; setForce((f) => f + 1); };
+  // Ctrl+Enter / "Run tests": the same judge as the SQL Code workspace (sample + hidden data)
+  const runAll = () => {
+    if (!SQL || blank) return;
+    let r;
+    try { r = judge(SQL, p, code); } catch (e) { r = { crash: String(e.message || e) }; }
+    setTests(r);
+    if (r.status === "Accepted" && !solved) onSolved?.();
+  };
+  const showTest = (t) => { setSeed(t.seed); setIdx(0); };
 
   const steps = blank ? [] : result?.steps ?? [];
   const last = Math.max(0, steps.length - 1);
@@ -147,6 +163,7 @@ export default function SqlVisualizer({ p, solved, onClose }) {
 
         <div className="ws-bar">
           <div className="ws-tabs">
+            <button className="ws-tab mono vz-run" onClick={runAll} disabled={blank || !SQL} title="Check this SQL against the sample and hidden data (Ctrl + Enter)">▶ Run tests</button>
             <button className={"ws-tab mono" + (src === "mine" ? " on" : "")} onClick={() => pickSrc("mine")} title="Write your own SQL">My code</button>
             <button className={"ws-tab mono" + (src === "ref" ? " on" : "")} onClick={() => pickSrc("ref")} title="Peek at a reference solution">Solution</button>
           </div>
@@ -163,12 +180,13 @@ export default function SqlVisualizer({ p, solved, onClose }) {
           <section className="viz-left">
             <div className="viz-file mono"><span className="viz-dot" />{p.check ? "script.sql" : "query.sql"} · dataset “{p.ds}”</div>
             <div className="viz-editor">
-              <CodeEditor key={src + ":" + editorKey} language="sql" initial={code} band={band}
+              <CodeEditor key={src + ":" + editorKey} language="sql" initial={code} band={band} onRun={runAll} onPlay={playNow}
                           onChange={onEdit} />
               {(src === "mine" ? !blank : code !== baseCode) && (
                 <button className="viz-restore" onClick={restore} title={src === "mine" ? "Start again from the blank starter" : "Undo your edits here"}>{src === "mine" ? "↺ clear" : "↺ reset code"}</button>
               )}
             </div>
+            {tests && <TestResults res={tests} onShow={showTest} onClose={() => setTests(null)} kind="sql" />}
             {error && !blank && (
               <div className="viz-error" role="alert">
                 <b>{error.line ? `Line ${error.line}` : "SQL error"}</b>
@@ -228,7 +246,7 @@ export default function SqlVisualizer({ p, solved, onClose }) {
             {SPEEDS.map((s) => <button key={s} className={s === speed ? "on" : ""} onClick={() => setSpeed(s)}>{s}x</button>)}
           </div>
         </footer>
-        <p className="viz-hint mono">Space play/pause · ← → step · Esc close · click a stage to jump · edit the SQL and it re-runs</p>
+        <p className="viz-hint mono">Shift + Enter run &amp; play · Ctrl + Enter run tests · Space play/pause · ← → step · click a stage to jump · Esc close</p>
       </div>
     </div>,
     document.body,

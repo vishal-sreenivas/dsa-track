@@ -3,7 +3,8 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import CodeEditor from "./CodeEditor.jsx";
-import { MUSTDO } from "./mustdo/index.js";
+import { MUSTDO, inputText } from "./mustdo/index.js";
+import TestResults from "./TestResults.jsx";
 import { LANGS, langById, traceProgram, pythonReady, runnerWhere } from "./lang/index.js";
 import { buildSteps } from "./steps.js";
 import "./viz.css";
@@ -27,7 +28,7 @@ const fileName = (p, lang) => lang === "java"
   ? p.file.replace(/(^|_)(\w)/g, (_, __, c) => c.toUpperCase()) + ".java"
   : `${p.file}.${langById[lang].ext}`;
 
-export default function Visualizer({ lc, solved, onClose }) {
+export default function Visualizer({ lc, solved, onSolved, onClose }) {
   const problem = byLc[lc];
   if (!problem) {
     return createPortal(
@@ -35,10 +36,10 @@ export default function Visualizer({ lc, solved, onClose }) {
       document.body,
     );
   }
-  return <VisualizerFor key={lc} problem={problem} solved={solved} onClose={onClose} />;
+  return <VisualizerFor key={lc} problem={problem} solved={solved} onSolved={onSolved} onClose={onClose} />;
 }
 
-function VisualizerFor({ problem, solved, onClose }) {
+function VisualizerFor({ problem, solved, onSolved, onClose }) {
   const [langPick, setLang] = useState(() => stored("viz-lang", "python"));
   const lang = problem.langs.includes(langPick) ? langPick : problem.langs[0];
   // "mine" = your own code (starts blank, shared with the Code workspace), "ref" = the reference solution (Python)
@@ -74,6 +75,9 @@ function VisualizerFor({ problem, solved, onClose }) {
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(1);
   const runId = useRef(0);
+  const [force, setForce] = useState(0);         // Shift+Enter: re-run now…
+  const autoPlay = useRef(false);                // …and play when the trace is ready
+  const [tests, setTests] = useState(null);      // "Run tests" result
 
   // overlay behaviour, same as the Code workspace: Escape closes, the page behind doesn't scroll
   const closeRef = useRef(onClose);
@@ -99,7 +103,7 @@ function VisualizerFor({ problem, solved, onClose }) {
   useEffect(() => {
     const id = ++runId.current;
     if (blank) { setBusy(false); return; }   // nothing written yet
-    const delay = !trace ? 0 : langById[lang].where === "runner" ? 1100 : 600;
+    const delay = !trace || autoPlay.current ? 0 : langById[lang].where === "runner" ? 1100 : 600;
     const t = setTimeout(async () => {
       let args;
       try { args = problem.parseInput(input); }
@@ -116,11 +120,38 @@ function VisualizerFor({ problem, solved, onClose }) {
       setErrors((m) => ({ ...m, [key]: null }));
       setTraces((m) => ({ ...m, [key]: { steps: buildSteps(res.events, code, problem, res.truncated ? undefined : res.result), input, code, truncated: res.truncated } }));
       setIdx(0);
-      setPlaying(false);
+      setPlaying(autoPlay.current);
+      autoPlay.current = false;
     }, delay);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key, code, input]);
+  }, [key, code, input, force]);
+
+  // Shift+Enter: run the visualization now and play it from the start
+  const playNow = () => {
+    if (blank) return;
+    const t = traces[key];
+    if (t && t.code === code && t.input === input && !errors[key]) { setIdx(0); setPlaying(true); return; }
+    autoPlay.current = true;
+    setForce((f) => f + 1);
+  };
+
+  // Ctrl+Enter / "Run tests": judge the code on every test of the problem (same judge as the Code workspace)
+  const runAll = async () => {
+    if (blank || tests?.running) return;
+    setTests({ running: true });
+    try {
+      const all = (await import("../problems.json")).default;
+      const spec = all.find((x) => x.lc === problem.lc);
+      const { runTests } = await import("../judge/runTests.js");
+      const r = await runTests(spec, lang, code);
+      setTests({ ...r, spec });
+      if (r.status === "Accepted" && !solved) onSolved?.();
+    } catch (e) {
+      setTests({ error: String(e.message || e) });
+    }
+  };
+  const showTest = (t) => { setInput(inputText(problem.spec, t.test)); setTests((x) => x && { ...x, collapsed: true }); };
 
   const steps = blank ? [] : trace?.steps ?? [];
   const last = Math.max(0, steps.length - 1);
@@ -208,6 +239,9 @@ function VisualizerFor({ problem, solved, onClose }) {
             ))}
           </div>
           <div className="ws-tabs">
+            <button className="ws-tab mono vz-run" onClick={runAll} disabled={blank || tests?.running} title="Check this code against every test (Ctrl + Enter)">
+              {tests?.running ? "Running…" : "▶ Run tests"}
+            </button>
             <span className="mono vz-srcnote">{src === "mine" ? "saved with your Code workspace" : "reference solution"}</span>
             <button className={"ws-tab mono" + (src === "mine" ? " on" : "")} onClick={() => pickSrc("mine")} title="Write your own solution">My code</button>
             {hasSolution && (
@@ -220,10 +254,11 @@ function VisualizerFor({ problem, solved, onClose }) {
           <section className="viz-left">
             <div className="viz-file mono"><span className="viz-dot" />{fileName(problem, lang)}</div>
             <div className="viz-editor">
-              <CodeEditor key={key + ":" + editorKey} language={lang} initial={code} band={step?.band}
+              <CodeEditor key={key + ":" + editorKey} language={lang} initial={code} band={step?.band} onRun={runAll} onPlay={playNow}
                           onChange={onEdit} />
               {edited && <button className="viz-restore" onClick={restoreCode} title={src === "mine" ? "Start again from the blank starter" : "Undo your edits here"}>{src === "mine" ? "↺ clear" : "↺ reset code"}</button>}
             </div>
+            {tests && <TestResults res={tests} onShow={showTest} onClose={() => setTests(null)} kind="dsa" />}
             {error && !blank && (
               <div className="viz-error" role="alert">
                 <b>{error.input ? "Input error" : error.line ? `Line ${error.line}` : "Error"}</b>
@@ -291,7 +326,7 @@ function VisualizerFor({ problem, solved, onClose }) {
             <input value={input} spellCheck={false} onChange={(e) => setInput(e.target.value)} aria-label="Test input" />
           </label>
         </footer>
-        <p className="viz-hint mono">Space play/pause · ← → step · Esc close · edit the code or the input and it re-runs</p>
+        <p className="viz-hint mono">Shift + Enter run &amp; play · Ctrl + Enter run tests · Space play/pause · ← → step · Esc close</p>
       </div>
     </div>,
     document.body,

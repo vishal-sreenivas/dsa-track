@@ -121,7 +121,7 @@ export default function App() {
 
     {vizLc && (
       <Suspense fallback={null}>
-        <Visualizer lc={vizLc} solved={!!done["lc" + vizLc]} onClose={() => setVizLc(null)} />
+        <Visualizer lc={vizLc} solved={!!done["lc" + vizLc]} onSolved={() => { if (!done["lc" + vizLc]) toggle("lc" + vizLc); }} onClose={() => setVizLc(null)} />
       </Suspense>
     )}
 

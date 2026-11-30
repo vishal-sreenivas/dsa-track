@@ -11,6 +11,7 @@ import { WARMUPS, WARMUP_START } from "./warmups.js";
 import { SubjectSwitch, useSubject } from "./Subject.jsx";
 import SqlTrack from "./SqlTrack.jsx";
 const Workspace = lazy(() => import("./judge/Workspace.jsx"));
+const Visualizer = lazy(() => import("./visualizer/Visualizer.jsx"));
 
 const pad = (n) => String(n).padStart(2, "0");
 const MOCK_BTN = { 56: "Start the mock", 57: "Open the 9 Hard problems", 58: "Open the STAR panel", 59: "Open the interviewer sheet" };
@@ -39,7 +40,7 @@ function Foot({ active, next }) {
   );
 }
 
-function Problem({ p, done, toggle, hint, onCode }) {
+function Problem({ p, done, toggle, hint, onCode, onViz }) {
   const id = "lc" + p[0];
   return (
     <div className={"prob" + (done[id] ? " done" : "")} onClick={() => toggle(id)}>
@@ -49,6 +50,7 @@ function Problem({ p, done, toggle, hint, onCode }) {
          onClick={(e) => e.stopPropagation()}>{p[1]}{hint && <span className="lc-hint">open on LeetCode ↗</span>}</a>
       <span className={"tag " + p[3]}>{p[3]}</span>
       <button className="code-btn mono" title="Solve it here in Python, Java or C" onClick={(e) => { e.stopPropagation(); onCode(p[0]); }}>&lt;/&gt;<span> Code</span></button>
+      <button className="code-btn viz-btn mono" title="Watch the solution run line by line" onClick={(e) => { e.stopPropagation(); onViz(p[0]); }}>▶<span> Visualizer</span></button>
     </div>
   );
 }
@@ -56,6 +58,7 @@ function Problem({ p, done, toggle, hint, onCode }) {
 export default function App() {
   const auth = useProgress();
   const [codeLc, setCodeLc] = useState(null);   // which problem is open in the code workspace
+  const [vizLc, setVizLc] = useState(null);     // which problem is open in the visualizer
   const [warmId, setWarmId] = useState(null);   // which warm-up is open in the code workspace
   const [mockDay, setMockDay] = useState(null);  // which mock-week panel (56-59) is open
   const [subject, setSubject] = useSubject();
@@ -85,8 +88,8 @@ export default function App() {
     <>
       <div className="mono st-ph">Must-do problems</div>
       <div className="st-probs">
-        <div className="prob-head mono"><span>✓</span><span className="h-lc">LC</span><span>Problem</span><span className="h-lv">Level</span><span className="h-code" /></div>
-        {STATIONS[i].probs.map((p, n) => <Problem key={p[0]} p={p} done={done} toggle={toggle} hint={n === 0} onCode={setCodeLc} />)}
+        <div className="prob-head mono"><span>✓</span><span className="h-lc">LC</span><span>Problem</span><span className="h-lv">Level</span><span className="h-code" /><span className="h-viz" /></div>
+        {STATIONS[i].probs.map((p, n) => <Problem key={p[0]} p={p} done={done} toggle={toggle} hint={n === 0} onCode={setCodeLc} onViz={setVizLc} />)}
       </div>
       {i === 6 && (
         <div className="recipe">
@@ -99,14 +102,26 @@ export default function App() {
         </div>
       )}
 
+    </>
+  );
+
+  // overlays: rendered once for the whole app (not once per station page)
+  const overlays = (
+    <>
     {mockDay && (
       <MockPanel day={mockDay} uid={user?.id ?? "local"} done={done} toggle={toggle}
-                 onCode={(lc) => setCodeLc(lc)} onClose={() => setMockDay(null)} />
+                 onCode={(lc) => setCodeLc(lc)} onViz={(lc) => setVizLc(lc)} onClose={() => setMockDay(null)} />
     )}
 
     {warmId && (
       <Suspense fallback={null}>
         <Workspace key={warmId} src="warmups" id={warmId} onClose={() => setWarmId(null)} />
+      </Suspense>
+    )}
+
+    {vizLc && (
+      <Suspense fallback={null}>
+        <Visualizer lc={vizLc} solved={!!done["lc" + vizLc]} onClose={() => setVizLc(null)} />
       </Suspense>
     )}
 
@@ -139,7 +154,7 @@ export default function App() {
               <div>
                 <h4>{m.h}</h4>
                 {m.t && <p>{m.t}</p>}
-                <div className="sp">{ps.map((p) => <Problem key={p[0]} p={p} done={done} toggle={toggle} onCode={setCodeLc} />)}</div>
+                <div className="sp">{ps.map((p) => <Problem key={p[0]} p={p} done={done} toggle={toggle} onCode={setCodeLc} onViz={setVizLc} />)}</div>
               </div>
               <span />
             </div>
@@ -393,6 +408,7 @@ export default function App() {
 
       {/* 8 individual station pages */}
       {STATIONS.map((s, i) => stationPage(i, i === 7 ? mockWeek : problemList(i)))}
+      {overlays}
 
       {/* 8 · routine */}
       <section className="slide wide">

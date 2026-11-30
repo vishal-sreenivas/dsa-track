@@ -6,7 +6,7 @@
 import { runOnJudge0 } from "./judge0.js";
 
 const HEAD = { "Content-Type": "application/json", "x-dsa-run": "1" };
-const ALL_REMOTE = { python: "remote", java: "remote", c: "remote" };
+const ALL_REMOTE = { python: "remote", java: "remote", c: "remote", cpp: "remote" };
 let hasServer = null;          // null = not tried yet, true/false afterwards
 
 const isJson = (r) => (r.headers.get("content-type") || "").includes("json");

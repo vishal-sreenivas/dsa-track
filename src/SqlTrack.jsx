@@ -7,6 +7,7 @@ import Heatmap from "./Heatmap.jsx";
 import InfoCard from "./InfoCard.jsx";
 import WarmupBar from "./WarmupBar.jsx";
 const SqlWorkspace = lazy(() => import("./sql/SqlWorkspace.jsx"));
+const SqlVisualizer = lazy(() => import("./visualizer/sql/SqlVisualizer.jsx"));
 
 const pad = (n) => String(n).padStart(2, "0");
 const STATUS = { local: "Saved in this browser", connecting: "Connecting…", synced: "Synced to Supabase", error: "Sync error — see console" };
@@ -28,7 +29,7 @@ function Foot({ active, next }) {
   );
 }
 
-function Problem({ p, done, toggle, onCode }) {
+function Problem({ p, done, toggle, onCode, onViz }) {
   const id = "sq" + p.id;
   return (
     <div className={"prob" + (done[id] ? " done" : "")} onClick={() => toggle(id)}>
@@ -37,6 +38,7 @@ function Problem({ p, done, toggle, onCode }) {
       <span className="pn">{p.title}</span>
       <span className={"tag " + p.diff}>{p.diff}</span>
       <button className="code-btn mono" title="Solve it here with SQL" onClick={(e) => { e.stopPropagation(); onCode(p.id); }}>&lt;/&gt;<span> Code</span></button>
+      <button className="code-btn viz-btn mono" title="Watch the query run stage by stage" onClick={(e) => { e.stopPropagation(); onViz(p.id); }}>▶<span> Visualizer</span></button>
     </div>
   );
 }
@@ -44,6 +46,7 @@ function Problem({ p, done, toggle, onCode }) {
 export default function SqlTrack({ auth, subject, setSubject }) {
   const { toggle, status, user, signOut } = auth;
   const [work, setWork] = useState(null); // { p, warm }
+  const [vizId, setVizId] = useState(null); // which problem is open in the SQL visualizer
   // only the SQL part of the shared progress ("sq…" keys)
   const done = useMemo(() => Object.fromEntries(Object.entries(auth.done).filter(([k]) => k.startsWith("sq"))), [auth.done]);
   const reset = () => { if (confirm("Reset all SQL progress? (DSA progress is kept.)")) auth.reset("sql"); };
@@ -128,7 +131,7 @@ export default function SqlTrack({ auth, subject, setSubject }) {
           <p><b className="sq-k mono">Example</b> {d.ex}</p>
           <p><b className="sq-k mono">Deliverable</b> {d.del}</p>
           {probs.length > 0 && (
-            <div className="sp">{probs.map((p) => <Problem key={p.id} p={p} done={done} toggle={toggle} onCode={openProblem} />)}</div>
+            <div className="sp">{probs.map((p) => <Problem key={p.id} p={p} done={done} toggle={toggle} onCode={openProblem} onViz={setVizId} />)}</div>
           )}
         </div>
         <button className="cb" onClick={() => toggle(id)} aria-pressed={!!done[id]} title={done[id] ? "Day done" : "Mark this day done"} aria-label={`Mark day ${d.d} done`} />
@@ -328,6 +331,12 @@ export default function SqlTrack({ auth, subject, setSubject }) {
 
       {wuPool.length > 0 && (
         <WarmupBar storeKey="dsa60-sql-warmup" posKey={allDone ? "final" : String(idx)} pool={wuPool} label={wuLabel} onTry={warmTry} />
+      )}
+
+      {vizId != null && (
+        <Suspense fallback={null}>
+          <SqlVisualizer key={vizId} p={PROBLEM_BY_ID[vizId]} solved={solvedId(vizId)} onClose={() => setVizId(null)} />
+        </Suspense>
       )}
 
       {work && (

@@ -4,6 +4,7 @@
 //   python : local `python` (or `py`)
 //   java   : local `javac` + `java`
 //   c      : local gcc/cc/clang/tcc
+//   cpp    : local g++/clang++
 // Only reachable from this computer's own pages: it needs a custom header (so other websites can't call it) and a
 // localhost Host header.
 import { spawn, spawnSync } from "node:child_process";
@@ -32,6 +33,7 @@ const pythonCmd = () => which(["python", "py"]);
 const javacCmd = () => which(["javac"], ["-version"]);
 const javaCmd = () => which(["java"], ["-version"]);
 const ccCmd = () => which(["gcc", "cc", "clang", "tcc"]);
+const cxxCmd = () => which(["g++", "clang++", "c++"]);
 
 function exec(cmd, args, { cwd, stdin = "", timeout = RUN_TIMEOUT }) {
   return new Promise((resolve) => {
@@ -86,11 +88,23 @@ async function runC(src, stdin, dir) {
   return cc ? runCLocal(cc, src, stdin, dir) : runOnJudge0("c", src, stdin);
 }
 
+async function runCpp(src, stdin, dir) {
+  const cxx = cxxCmd();
+  if (!cxx) return runOnJudge0("cpp", src, stdin);
+  fs.writeFileSync(path.join(dir, "main.cpp"), src);
+  const exe = process.platform === "win32" ? "prog.exe" : "prog";
+  const c = await exec(cxx, ["-O2", "-std=gnu++17", "-o", exe, "main.cpp"], { cwd: dir, timeout: COMPILE_TIMEOUT });
+  if (c.code !== 0) return { stage: "compile", compileError: (c.stderr || c.stdout || "compilation failed").trim(), ms: c.ms, via: "local" };
+  const r = await exec(path.join(dir, exe), [], { cwd: dir, stdin });
+  return { stage: "run", ...r, via: "local" };
+}
+
 function info() {
   return {
     python: pythonCmd() ? "local" : "remote",
     java: javacCmd() && javaCmd() ? "local" : "remote",
     c: ccCmd() ? "local" : "remote",
+    cpp: cxxCmd() ? "local" : "remote",
   };
 }
 
@@ -122,12 +136,12 @@ async function handler(req, res, next) {
   let body;
   try { body = JSON.parse(await readBody(req)); } catch { return send(res, 400, { error: "bad request" }); }
   const { language, source, stdin, remote } = body || {};
-  if (!["python", "java", "c"].includes(language) || typeof source !== "string" || typeof stdin !== "string")
+  if (!["python", "java", "c", "cpp"].includes(language) || typeof source !== "string" || typeof stdin !== "string")
     return send(res, 400, { error: "bad request" });
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "dsa-run-"));
   try {
     const out = remote ? await runOnJudge0(language, source, stdin)
-      : await ({ python: runPython, java: runJava, c: runC }[language])(source, stdin, dir);
+      : await ({ python: runPython, java: runJava, c: runC, cpp: runCpp }[language])(source, stdin, dir);
     send(res, 200, out);
   } catch (e) {
     send(res, 200, { stage: "setup", error: String(e && e.message ? e.message : e) });

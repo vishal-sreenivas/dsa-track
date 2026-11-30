@@ -87,7 +87,7 @@ h2{font-size:clamp(24px,7cqi,42px);line-height:1.05;margin-bottom:10px}
 .station h3{font-size:clamp(22px,5.5cqi,34px);line-height:1.1;margin:8px 0 10px}
 .key{color:#d6d3cd;font-size:14px;line-height:1.5;margin-bottom:14px}
 .key b{color:var(--pink);font-weight:600}
-.prob{display:grid;grid-template-columns:20px 62px 1fr auto auto;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer;user-select:none;min-width:0}
+.prob{display:grid;grid-template-columns:20px 62px 1fr auto auto auto;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);cursor:pointer;user-select:none;min-width:0}
 .prob:hover{background:rgba(255,255,255,.02)}
 .cb{width:18px;height:18px;border:1.5px solid var(--dim);border-radius:4px;display:grid;place-items:center;transition:.2s}
 .prob.done .cb{background:var(--pink);border-color:var(--pink)}
@@ -101,7 +101,7 @@ h2{font-size:clamp(24px,7cqi,42px);line-height:1.05;margin-bottom:10px}
 .tag.MED{background:#303034;color:#d6d3cd}
 .tag.HARD{background:var(--pink);color:#fff}
 @container (max-width:420px){
-  .prob{grid-template-columns:20px 1fr auto auto;gap:8px}
+  .prob{grid-template-columns:20px 1fr auto auto auto;gap:8px}
   .prob .lc{display:none}
   .pn{font-size:13.5px}
   .tag{font-size:9px;padding:3px 7px}
@@ -221,10 +221,10 @@ h2{font-size:clamp(24px,7cqi,42px);line-height:1.05;margin-bottom:10px}
 .st-probs{border:1px solid var(--line);border-radius:12px;overflow:hidden}
 .st-probs .prob{padding:11px 16px}
 .st-probs .prob:last-child{border-bottom:0}
-.prob-head{display:grid;grid-template-columns:20px 62px 1fr auto auto;gap:10px;align-items:center;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);font-size:10px;color:var(--muted);letter-spacing:.1em}
+.prob-head{display:grid;grid-template-columns:20px 62px 1fr auto auto auto;gap:10px;align-items:center;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line);font-size:10px;color:var(--muted);letter-spacing:.1em}
 .prob-head .h-lv{min-width:54px;text-align:center}
 .st-probs .tag{min-width:54px;text-align:center}
-@container (max-width:420px){ .prob-head{grid-template-columns:20px 1fr auto auto} .prob-head .h-lc{display:none} }
+@container (max-width:420px){ .prob-head{grid-template-columns:20px 1fr auto auto auto} .prob-head .h-lc{display:none} }
 .stpage .recipe{margin-top:24px}
 
 /* ---------- auth page ---------- */
@@ -258,8 +258,11 @@ h2{font-size:clamp(24px,7cqi,42px);line-height:1.05;margin-bottom:10px}
 /* ---------- code button on each problem row ---------- */
 .code-btn{min-width:74px;text-align:center;background:none;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:5px 10px;font-size:10px;letter-spacing:.04em;cursor:pointer;white-space:nowrap;transition:.2s}
 .code-btn:hover{border-color:var(--pink);color:var(--pink);background:rgba(240,69,122,.08)}
+.viz-btn{min-width:96px;text-decoration:none;display:inline-block;color:#b9a6f5;border-color:rgba(185,166,245,.35)}
+.viz-btn:hover{border-color:#c9b8ff;color:#c9b8ff;background:rgba(185,166,245,.1)}
 .prob-head .h-code{min-width:74px}
-@container (max-width:560px){ .code-btn{min-width:40px;padding:5px 8px} .code-btn span{display:none} .prob-head .h-code{min-width:40px} }
+@container (max-width:560px){ .code-btn{min-width:40px;padding:5px 8px} .code-btn span{display:none} .prob-head .h-code{min-width:40px} .prob-head .h-viz{min-width:40px} }
+.prob-head .h-viz{min-width:96px}
 
 /* ---------- mock-week panels (days 56-59) ---------- */
 .panel-btn{margin-top:10px;background:rgba(240,69,122,.1);border:1px solid var(--pink);color:var(--pink);border-radius:999px;padding:7px 14px;font-size:10.5px;cursor:pointer;transition:.2s}

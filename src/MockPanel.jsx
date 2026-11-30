@@ -48,7 +48,7 @@ function Timer({ minutes = 45 }) {
   );
 }
 
-function ProblemCard({ lc, done, onCode, extra }) {
+function ProblemCard({ lc, done, onCode, onViz, extra }) {
   const p = byLc(lc);
   if (!p) return null;
   return (
@@ -58,6 +58,7 @@ function ProblemCard({ lc, done, onCode, extra }) {
       <span className={"tag " + p[3]}>{p[3]}</span>
       {extra}
       <button className="btn sm" onClick={() => onCode(p[0])}>&lt;/&gt; Open editor</button>
+      <button className="btn sm" onClick={() => onViz(p[0])}>▶ Visualizer</button>
     </div>
   );
 }
@@ -72,7 +73,7 @@ function DayDone({ day, done, toggle }) {
 }
 
 /* ------------------------------------------------------------------ Day 56 */
-function Mock1({ uid, done, toggle, onCode }) {
+function Mock1({ uid, done, toggle, onCode, onViz }) {
   const med = ALL.filter((p) => p[3] === "MED");
   const [pair, setPair] = useStored(`dsa60-${uid}-mock1`, null);
   const picked = pair && pair.length === 2 ? pair : null;
@@ -84,7 +85,7 @@ function Mock1({ uid, done, toggle, onCode }) {
       <Timer minutes={45} />
       <div className="mono mp-h">Your two problems</div>
       {(picked || []).map((lc) => (
-        <ProblemCard key={lc} lc={lc} done={done} onCode={onCode}
+        <ProblemCard key={lc} lc={lc} done={done} onCode={onCode} onViz={onViz}
           extra={<span className="mono mp-note">{solvedBefore(lc) ? "solved before" : "new"}</span>} />
       ))}
       <button className="wu-link mono" onClick={() => setPair(pickFrom(med, 2, picked || []))}>↻ Give me different problems</button>
@@ -96,7 +97,7 @@ function Mock1({ uid, done, toggle, onCode }) {
 }
 
 /* ------------------------------------------------------------------ Day 57 */
-function HardResolve({ uid, done, toggle, onCode }) {
+function HardResolve({ uid, done, toggle, onCode, onViz }) {
   const hards = ALL.filter((p) => p[3] === "HARD");
   const [again, setAgain] = useStored(`dsa60-${uid}-resolved`, {});
   const n = hards.filter((p) => again[p[0]]).length;
@@ -111,7 +112,7 @@ function HardResolve({ uid, done, toggle, onCode }) {
       {hards.map((p) => (
         <div key={p[0]} className={"mp-hard" + (again[p[0]] ? " on" : "")}>
           <button className="mp-chk" onClick={() => setAgain((a) => ({ ...a, [p[0]]: !a[p[0]] }))} aria-label="re-solved">{again[p[0]] ? "✓" : ""}</button>
-          <ProblemCard lc={p[0]} done={done} onCode={onCode}
+          <ProblemCard lc={p[0]} done={done} onCode={onCode} onViz={onViz}
             extra={<span className="mono mp-note">{done["lc" + p[0]] ? "solved once" : "not solved yet"}</span>} />
         </div>
       ))}
@@ -156,7 +157,7 @@ function Star({ uid, done, toggle }) {
 }
 
 /* ------------------------------------------------------------------ Day 59 */
-function Mock3({ uid, done, toggle, onCode }) {
+function Mock3({ uid, done, toggle, onCode, onViz }) {
   const pool = ALL.filter((p) => p[3] !== "EASY");
   const [pick, setPick] = useStored(`dsa60-${uid}-mock3`, null);
   const [qa, setQa] = useStored(`dsa60-${uid}-interview`, {});
@@ -169,7 +170,7 @@ function Mock3({ uid, done, toggle, onCode }) {
       <p className="mp-lead">A friend plays the interviewer. You explain every line as you code. Give them this sheet: they pick the questions to ask, you answer out loud, and they score you 1 to 5. Type your own notes below if you like.</p>
       <Timer minutes={45} />
       <div className="mono mp-h">Today's problem</div>
-      {pick && pick[0] && <ProblemCard lc={pick[0]} done={done} onCode={onCode} />}
+      {pick && pick[0] && <ProblemCard lc={pick[0]} done={done} onCode={onCode} onViz={onViz} />}
       <button className="wu-link mono" onClick={() => setPick(pickFrom(pool, 1, pick || []))}>↻ Different problem</button>
       <div className="mono mp-h">Interviewer's questions <span className="mp-avg">average score: {avg}</span></div>
       {INTERVIEW_QS.map(([cat, q], i) => (
@@ -193,14 +194,14 @@ function Mock3({ uid, done, toggle, onCode }) {
 
 const TITLES = { 56: "Mock 1 · two Medium problems", 57: "Hard re-solve", 58: "Mock 2 · behavioural (STAR)", 59: "Mock 3 · friend interviewer" };
 
-export default function MockPanel({ day, uid = "local", done, toggle, onCode, onClose }) {
+export default function MockPanel({ day, uid = "local", done, toggle, onCode, onViz, onClose }) {
   useEffect(() => {
     const onKey = (e) => e.key === "Escape" && onClose();
     window.addEventListener("keydown", onKey);
     const prev = document.body.style.overflow; document.body.style.overflow = "hidden";
     return () => { window.removeEventListener("keydown", onKey); document.body.style.overflow = prev; };
   }, [onClose]);
-  const props = { uid, done, toggle, onCode };
+  const props = { uid, done, toggle, onCode, onViz };
   return createPortal(
     <div className="mp-back" onClick={onClose}>
       <div className="mp" role="dialog" aria-modal="true" aria-label={TITLES[day]} onClick={(e) => e.stopPropagation()}>

@@ -2,7 +2,7 @@
 // Works the same in Node (the dev-server runner) and in the browser (when there is no dev server), so the judge
 // works on any machine, even with no Python / Java / C compiler installed.
 const BASE = "https://ce.judge0.com";
-const IDS = { python: 113, java: 91, c: 103 };   // Python 3.14, Java JDK 17, C (GCC 14)
+const IDS = { python: 113, java: 91, c: 103, cpp: 105 };   // Python 3.14, Java JDK 17, C (GCC 14), C++ (GCC 14)
 
 const toB64 = (s) => {
   const bytes = new TextEncoder().encode(s);

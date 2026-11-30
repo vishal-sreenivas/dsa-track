@@ -43,6 +43,9 @@ export const MUSTDO = specs.map((sp) => {
       java: starterCode(sp, "java"),
       c: starterCode(sp, "c"),
     },
+    starter: (lang) => starterCode(sp, lang),
+    saved: (lang) => savedCode(sp.lc, lang),
+    saveKey: (lang) => `dsa60-code-${sp.lc}-${lang}`,
     mine: (lang) => {
       const v = savedCode(sp.lc, lang);
       return v && v.trim() && v !== starterCode(sp, lang) ? v : null;

@@ -41,16 +41,29 @@ export default function Visualizer({ lc, solved, onClose }) {
 function VisualizerFor({ problem, solved, onClose }) {
   const [langPick, setLang] = useState(() => stored("viz-lang", "python"));
   const lang = problem.langs.includes(langPick) ? langPick : problem.langs[0];
-  // "ref" = reference solution (Python), "mine" = your code from the tracker's Code workspace
-  const mine = problem.mine(lang);
-  const [srcPick, setSrcPick] = useState(() => stored("viz-src", "ref"));
-  const src = lang !== "python" ? "mine" : srcPick === "mine" && mine ? "mine" : "ref";
+  // "mine" = your own code (starts blank, shared with the Code workspace), "ref" = the reference solution (Python)
+  const hasSolution = lang === "python";
+  const [srcPick, setSrcPick] = useState("mine");
+  const src = hasSolution && srcPick === "ref" ? "ref" : "mine";
   const key = `${lang}:${src}`;
   const [codes, setCodes] = useState({});
   const [input, setInput] = useState(problem.defaultInput);
   const [editorKey, setEditorKey] = useState(0);
-  const baseCode = src === "mine" ? (mine ?? problem.code[lang]) : problem.code[lang];
+  const starter = problem.starter(lang);
+  const [opened] = useState(() => ({}));            // code as it was when this tab was first shown
+  if (opened[key] === undefined) opened[key] = src === "mine" ? (problem.saved(lang) || starter) : problem.code[lang];
+  const baseCode = opened[key];
   const code = codes[key] ?? baseCode;
+  const blank = src === "mine" && code.trim() === starter.trim();
+
+  // what you write here is saved where the Code workspace keeps it, so both stay in sync
+  const saveTimer = useRef(null);
+  const onEdit = (v) => {
+    setCodes((m) => ({ ...m, [key]: v }));
+    if (src !== "mine") return;
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => { try { localStorage.setItem(problem.saveKey(lang), v); } catch {} }, 400);
+  };
 
   const [traces, setTraces] = useState({});
   const [errors, setErrors] = useState({});
@@ -85,6 +98,7 @@ function VisualizerFor({ problem, solved, onClose }) {
   const trace = traces[key];
   useEffect(() => {
     const id = ++runId.current;
+    if (blank) { setBusy(false); return; }   // nothing written yet
     const delay = !trace ? 0 : langById[lang].where === "runner" ? 1100 : 600;
     const t = setTimeout(async () => {
       let args;
@@ -108,7 +122,7 @@ function VisualizerFor({ problem, solved, onClose }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, code, input]);
 
-  const steps = trace?.steps ?? [];
+  const steps = blank ? [] : trace?.steps ?? [];
   const last = Math.max(0, steps.length - 1);
   const i = Math.min(idx, last);
   const step = steps[i];
@@ -143,9 +157,18 @@ function VisualizerFor({ problem, solved, onClose }) {
 
   const reload = () => { setIdx(0); setPlaying(false); setEditorKey((k) => k + 1); };
   const pickLang = (l) => { store("viz-lang", l); setLang(l); reload(); };
-  const pickSrc = (v) => { store("viz-src", v); setSrcPick(v); reload(); };
-  const restoreCode = () => { setCodes((m) => { const n = { ...m }; delete n[key]; return n; }); setEditorKey((k) => k + 1); };
-  const edited = code !== baseCode;
+  const pickSrc = (v) => { setSrcPick(v); reload(); };
+  const restoreCode = () => {
+    if (src === "mine") {
+      if (!confirm("Clear your code and start again from the blank starter?")) return;
+      onEdit(starter);
+      setCodes((m) => ({ ...m, [key]: starter }));
+    } else {
+      setCodes((m) => { const n = { ...m }; delete n[key]; return n; });
+    }
+    setIdx(0); setPlaying(false); setEditorKey((k) => k + 1);
+  };
+  const edited = src === "mine" ? !blank : code !== baseCode;
   const example = problem.examples.indexOf(input);
 
   const { Render } = problem;
@@ -185,14 +208,10 @@ function VisualizerFor({ problem, solved, onClose }) {
             ))}
           </div>
           <div className="ws-tabs">
-            {lang === "python" ? (
-              <>
-                <button className={"ws-tab mono" + (src === "ref" ? " on" : "")} onClick={() => pickSrc("ref")}>Reference</button>
-                <button className={"ws-tab mono" + (src === "mine" ? " on" : "")} onClick={() => pickSrc("mine")} disabled={!mine}
-                        title={mine ? "Your code from the Code workspace" : "Write this problem in the Code workspace first"}>My code</button>
-              </>
-            ) : (
-              <span className="mono vz-srcnote">{mine ? "Your code from the Code workspace" : "Starter code: solve it in the Code workspace first"}</span>
+            <span className="mono vz-srcnote">{src === "mine" ? "saved with your Code workspace" : "reference solution"}</span>
+            <button className={"ws-tab mono" + (src === "mine" ? " on" : "")} onClick={() => pickSrc("mine")} title="Write your own solution">My code</button>
+            {hasSolution && (
+              <button className={"ws-tab mono" + (src === "ref" ? " on" : "")} onClick={() => pickSrc("ref")} title="Peek at a reference solution">Solution</button>
             )}
           </div>
         </div>
@@ -202,10 +221,10 @@ function VisualizerFor({ problem, solved, onClose }) {
             <div className="viz-file mono"><span className="viz-dot" />{fileName(problem, lang)}</div>
             <div className="viz-editor">
               <CodeEditor key={key + ":" + editorKey} language={lang} initial={code} band={step?.band}
-                          onChange={(v) => setCodes((m) => ({ ...m, [key]: v }))} />
-              {edited && <button className="viz-restore" onClick={restoreCode} title="Undo your edits here">↺ reset code</button>}
+                          onChange={onEdit} />
+              {edited && <button className="viz-restore" onClick={restoreCode} title={src === "mine" ? "Start again from the blank starter" : "Undo your edits here"}>{src === "mine" ? "↺ clear" : "↺ reset code"}</button>}
             </div>
-            {error && (
+            {error && !blank && (
               <div className="viz-error" role="alert">
                 <b>{error.input ? "Input error" : error.line ? `Line ${error.line}` : "Error"}</b>
                 <span className="mono">{error.error}</span>
@@ -218,7 +237,13 @@ function VisualizerFor({ problem, solved, onClose }) {
           </section>
 
           <section className="viz-right">
-            {step ? (
+            {blank ? (
+              <div className="vz-blank">
+                <div className="vz-blank-h">Write your solution</div>
+                <p>Write <b className="mono">{problem.entry.default}</b> in the editor on the left. It runs on the example below and animates here as you type.</p>
+                <p className="vz-blank-s">Your code is saved with the Code workspace.{hasSolution && <> Stuck? Peek at the <button className="vz-linkbtn" onClick={() => pickSrc("ref")}>Solution</button>.</>}</p>
+              </div>
+            ) : step ? (
               <div className="viz-stage">
                 <Render vars={step.vars} heap={step.heap} done={step.done} ret={step.ret} input={trace.input} step={step} code={trace.code} params={problem.params} />
                 <p key={i + step.caption.text} className={"viz-caption " + (step.caption.tone || "")}>{step.caption.text}</p>

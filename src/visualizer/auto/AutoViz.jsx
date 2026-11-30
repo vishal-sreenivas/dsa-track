@@ -24,7 +24,7 @@ function indexUses(code) {
   return { one, two };
 }
 
-const is2D = (v) => Array.isArray(v) && v.length > 0 && v.length <= 30 && v.every((row) => (Array.isArray(row) || typeof row === "string") && row.length <= 30 && [...row].every(isScalar));
+const is2D = (v) => Array.isArray(v) && v.length > 0 && v.length <= 30 && v.every((row) => Array.isArray(row) && row.length <= 30 && row.every(isScalar));
 const isRect = (v) => is2D(v) && v.every((row) => row.length === v[0].length) && v[0].length > 1;
 const is1D = (v) => typeof v === "string" || (Array.isArray(v) && v.every((x) => isScalar(x)));
 const pairList = (v) => { const xs = isSet(v) ? v.$set : Array.isArray(v) ? v : null; return xs && xs.length && xs.every((p) => Array.isArray(p) && p.length === 2 && isInt(p[0]) && isInt(p[1])) ? xs : null; };

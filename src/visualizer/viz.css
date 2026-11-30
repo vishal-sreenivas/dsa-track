@@ -370,3 +370,10 @@
 .vz .sqv-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .vz .sqv-legend i { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
 .vz .k-keep { background: var(--green); } .vz .k-drop { background: var(--red); } .vz .k-nomatch { background: var(--orange); } .vz .k-chg { background: var(--pink); }
+/* blank "write your solution" state */
+.vz .vz-blank { max-width: 440px; text-align: center; display: flex; flex-direction: column; gap: 12px; color: var(--muted); font-size: 14.5px; line-height: 1.6; }
+.vz .vz-blank-h { font-family: "Space Grotesk", var(--sans); font-size: 30px; font-weight: 700; color: var(--text); letter-spacing: -.02em; }
+.vz .vz-blank b { color: var(--pink); font-weight: 400; }
+.vz .vz-blank-s { font-size: 13px; color: var(--dim); }
+.vz .vz-linkbtn { background: none; border: 0; padding: 0; color: var(--pink); cursor: pointer; font: inherit; text-decoration: underline; }
+.vz .ws-bar .ws-tabs:last-child { align-items: center; }

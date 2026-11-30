@@ -23,19 +23,29 @@ const Icon = {
 };
 
 const starter = (p) => (p.check ? "-- Write your statements here, ending each with a semicolon.\n" : "-- Write your query here\nSELECT ");
-const savedSql = (p) => {
-  try { const v = localStorage.getItem(`dsa60-sql-${p.id}`); return v && v.trim() && v !== starter(p) ? v : null; } catch { return null; }
-};
+const sqlKey = (p) => `dsa60-sql-${p.id}`;
+const savedSql = (p) => { try { return localStorage.getItem(sqlKey(p)); } catch { return null; } };
 const pretty = (sql) => { try { return formatSql(sql); } catch { return sql.trim(); } };
 
 export default function SqlVisualizer({ p, solved, onClose }) {
-  const mine = savedSql(p);
-  const [src, setSrc] = useState("ref");
+  // "mine" = your own SQL (starts blank, shared with the Code workspace), "ref" = the reference solution
+  const [src, setSrc] = useState("mine");
   const [seed, setSeed] = useState(0);
   const [codes, setCodes] = useState({});
   const [editorKey, setEditorKey] = useState(0);
-  const baseCode = src === "mine" && mine ? mine : pretty(p.sol);
+  const [opened] = useState(() => ({ mine: savedSql(p) || starter(p), ref: pretty(p.sol) }));
+  const baseCode = opened[src];
   const code = codes[src] ?? baseCode;
+  // nothing written yet: only comments, or the starter's bare "SELECT"
+  const blank = src === "mine" && code.replace(/--[^\n]*/g, "").trim().replace(/;$/, "").trim().replace(/^SELECT$/i, "") === "";
+
+  const saveTimer = useRef(null);
+  const onEdit = (v) => {
+    setCodes((m) => ({ ...m, [src]: v }));
+    if (src !== "mine") return;
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => { try { localStorage.setItem(sqlKey(p), v); } catch {} }, 400);
+  };
 
   const [SQL, setSQL] = useState(null);
   const [loadErr, setLoadErr] = useState(null);
@@ -60,7 +70,7 @@ export default function SqlVisualizer({ p, solved, onClose }) {
   // re-run the stages whenever the SQL or the data changes (debounced while typing)
   const first = useRef(true);
   useEffect(() => {
-    if (!SQL) return;
+    if (!SQL || blank) return;
     const t = setTimeout(() => {
       const r = buildSqlSteps(() => buildDb(SQL, p.ds, seed, !!p.fk), code, p.check);
       if (r.error) { setError(r); return; }
@@ -71,9 +81,9 @@ export default function SqlVisualizer({ p, solved, onClose }) {
     }, first.current ? 0 : 500);
     first.current = false;
     return () => clearTimeout(t);
-  }, [SQL, code, seed, p]);
+  }, [SQL, code, seed, p, blank]);
 
-  const steps = result?.steps ?? [];
+  const steps = blank ? [] : result?.steps ?? [];
   const last = Math.max(0, steps.length - 1);
   const i = Math.min(idx, last);
   const step = steps[i];
@@ -105,7 +115,13 @@ export default function SqlVisualizer({ p, solved, onClose }) {
   }, [toggle, go, i]);
 
   const pickSrc = (v) => { setSrc(v); setIdx(0); setPlaying(false); setEditorKey((k) => k + 1); };
-  const restore = () => { setCodes((m) => { const n = { ...m }; delete n[src]; return n; }); setEditorKey((k) => k + 1); };
+  const restore = () => {
+    if (src === "mine") {
+      if (!confirm("Clear your SQL and start again from the blank starter?")) return;
+      onEdit(starter(p));
+    } else setCodes((m) => { const n = { ...m }; delete n[src]; return n; });
+    setIdx(0); setPlaying(false); setEditorKey((k) => k + 1);
+  };
   const band = step && result ? lineBand(result.code, step.range) : null;
   const seeds = DATASETS[p.ds]?.seeds.length ?? 1;
   // the pipeline: each distinct stage once, in order
@@ -131,9 +147,8 @@ export default function SqlVisualizer({ p, solved, onClose }) {
 
         <div className="ws-bar">
           <div className="ws-tabs">
-            <button className={"ws-tab mono" + (src === "ref" ? " on" : "")} onClick={() => pickSrc("ref")}>Reference</button>
-            <button className={"ws-tab mono" + (src === "mine" ? " on" : "")} onClick={() => pickSrc("mine")} disabled={!mine}
-                    title={mine ? "Your SQL from the Code workspace" : "Write this problem in the Code workspace first"}>My code</button>
+            <button className={"ws-tab mono" + (src === "mine" ? " on" : "")} onClick={() => pickSrc("mine")} title="Write your own SQL">My code</button>
+            <button className={"ws-tab mono" + (src === "ref" ? " on" : "")} onClick={() => pickSrc("ref")} title="Peek at a reference solution">Solution</button>
           </div>
           {seeds > 1 && (
             <div className="ws-tabs">
@@ -149,10 +164,12 @@ export default function SqlVisualizer({ p, solved, onClose }) {
             <div className="viz-file mono"><span className="viz-dot" />{p.check ? "script.sql" : "query.sql"} · dataset “{p.ds}”</div>
             <div className="viz-editor">
               <CodeEditor key={src + ":" + editorKey} language="sql" initial={code} band={band}
-                          onChange={(v) => setCodes((m) => ({ ...m, [src]: v }))} />
-              {code !== baseCode && <button className="viz-restore" onClick={restore} title="Undo your edits here">↺ reset code</button>}
+                          onChange={onEdit} />
+              {(src === "mine" ? !blank : code !== baseCode) && (
+                <button className="viz-restore" onClick={restore} title={src === "mine" ? "Start again from the blank starter" : "Undo your edits here"}>{src === "mine" ? "↺ clear" : "↺ reset code"}</button>
+              )}
             </div>
-            {error && (
+            {error && !blank && (
               <div className="viz-error" role="alert">
                 <b>{error.line ? `Line ${error.line}` : "SQL error"}</b>
                 <span className="mono">{error.error}</span>
@@ -162,7 +179,13 @@ export default function SqlVisualizer({ p, solved, onClose }) {
           </section>
 
           <section className="viz-right sqv-right">
-            {step ? (
+            {blank ? (
+              <div className="vz-blank" style={{ margin: "auto" }}>
+                <div className="vz-blank-h">Write your SQL</div>
+                <p>Write your {p.check ? "statements" : "query"} on the left. Each stage (FROM, WHERE, GROUP BY …) shows its rows here as you type.</p>
+                <p className="vz-blank-s">Your SQL is saved with the Code workspace. Stuck? Peek at the <button className="vz-linkbtn" onClick={() => pickSrc("ref")}>Solution</button>.</p>
+              </div>
+            ) : step ? (
               <div className="viz-stage sqv-stage">
                 <div className="sqv-pipe mono">
                   {pipeline.map((s, k) => (

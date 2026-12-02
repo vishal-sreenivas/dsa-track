@@ -80,10 +80,11 @@ export default function SqlVisualizer({ p, solved, onSolved, onClose }) {
       if (r.error) { setError(r); autoPlay.current = false; return; }
       setError(null);
       setResult({ steps: r.steps, code });
+      // you stopped typing and it compiled: animate it straight away
       setIdx(0);
-      setPlaying(autoPlay.current);
+      setPlaying(true);
       autoPlay.current = false;
-    }, first.current || autoPlay.current ? 0 : 500);
+    }, first.current || autoPlay.current ? 0 : 700);
     first.current = false;
     return () => clearTimeout(t);
   }, [SQL, code, seed, p, blank, force]);
@@ -106,8 +107,8 @@ export default function SqlVisualizer({ p, solved, onSolved, onClose }) {
 
   useEffect(() => {
     if (!playing) return;
-    if (i >= last) { setPlaying(false); return; }
-    const t = setTimeout(() => setIdx(i + 1), BASE_MS / speed);
+    // loop: hold on the last step a little longer, then start again from the top
+    const t = setTimeout(() => setIdx(i >= last ? 0 : i + 1), (i >= last ? 2 * BASE_MS : BASE_MS) / speed);
     return () => clearTimeout(t);
   }, [playing, i, last, speed]);
 
@@ -200,7 +201,7 @@ export default function SqlVisualizer({ p, solved, onSolved, onClose }) {
             {blank ? (
               <div className="vz-blank" style={{ margin: "auto" }}>
                 <div className="vz-blank-h">Write your SQL</div>
-                <p>Write your {p.check ? "statements" : "query"} on the left. Each stage (FROM, WHERE, GROUP BY …) shows its rows here as you type.</p>
+                <p>Write your {p.check ? "statements" : "query"} on the left. Each stage (FROM, WHERE, GROUP BY …) plays here automatically when you stop typing.</p>
                 <p className="vz-blank-s">Your SQL is saved with the Code workspace. Stuck? Peek at the <button className="vz-linkbtn" onClick={() => pickSrc("ref")}>Solution</button>.</p>
               </div>
             ) : step ? (
@@ -238,8 +239,6 @@ export default function SqlVisualizer({ p, solved, onSolved, onClose }) {
             <button onClick={() => go(last)} title="End" aria-label="End" disabled={!steps.length}>{Icon.end}</button>
           </div>
           <div className="viz-scrub">
-            <input type="range" min={0} max={last} value={i} disabled={!steps.length}
-                   onChange={(e) => go(Number(e.target.value))} style={{ "--p": `${last ? (i / last) * 100 : 0}%` }} aria-label="Step" />
             <span className="mono viz-count">{steps.length ? `${i + 1} / ${steps.length}` : "– / –"}</span>
           </div>
           <div className="viz-speed" role="group" aria-label="Speed">

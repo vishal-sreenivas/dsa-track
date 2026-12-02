@@ -171,7 +171,7 @@
 .vz .viz-btns button.primary:hover:not(:disabled) { background: #ff5c8d; }
 .vz .viz-btns button:focus-visible, .vz .viz-speed button:focus-visible { outline: 2px solid var(--lav); outline-offset: 2px; }
 
-.vz .viz-scrub { flex: 1; min-width: 180px; display: flex; align-items: center; gap: 12px; }
+.vz .viz-scrub { flex: 1; min-width: 80px; display: flex; align-items: center; justify-content: flex-end; gap: 12px; }
 .vz .viz-scrub input { flex: 1; appearance: none; height: 5px; border-radius: 99px; cursor: pointer;
   background: linear-gradient(to right, var(--pink) var(--p), var(--border) var(--p)); }
 .vz .viz-scrub input::-webkit-slider-thumb { appearance: none; width: 15px; height: 15px; border-radius: 50%; background: #fff; border: 3px solid var(--lav); }

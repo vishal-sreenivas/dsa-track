@@ -119,8 +119,9 @@ function VisualizerFor({ problem, solved, onSolved, onClose }) {
       }
       setErrors((m) => ({ ...m, [key]: null }));
       setTraces((m) => ({ ...m, [key]: { steps: buildSteps(res.events, code, problem, res.truncated ? undefined : res.result), input, code, truncated: res.truncated } }));
+      // you stopped typing and it compiled: animate it straight away
       setIdx(0);
-      setPlaying(autoPlay.current);
+      setPlaying(true);
       autoPlay.current = false;
     }, delay);
     return () => clearTimeout(t);
@@ -161,8 +162,8 @@ function VisualizerFor({ problem, solved, onSolved, onClose }) {
 
   useEffect(() => {
     if (!playing) return;
-    if (i >= last) { setPlaying(false); return; }
-    const t = setTimeout(() => setIdx(i + 1), BASE_MS / speed);
+    // loop: hold on the last step a little longer, then start again from the top
+    const t = setTimeout(() => setIdx(i >= last ? 0 : i + 1), (i >= last ? 2 * BASE_MS : BASE_MS) / speed);
     return () => clearTimeout(t);
   }, [playing, i, last, speed]);
 
@@ -275,7 +276,7 @@ function VisualizerFor({ problem, solved, onSolved, onClose }) {
             {blank ? (
               <div className="vz-blank">
                 <div className="vz-blank-h">Write your solution</div>
-                <p>Write <b className="mono">{problem.entry.default}</b> in the editor on the left. It runs on the example below and animates here as you type.</p>
+                <p>Write <b className="mono">{problem.entry.default}</b> in the editor on the left. It runs on the example below and plays here automatically when you stop typing.</p>
                 <p className="vz-blank-s">Your code is saved with the Code workspace.{hasSolution && <> Stuck? Peek at the <button className="vz-linkbtn" onClick={() => pickSrc("ref")}>Solution</button>.</>}</p>
               </div>
             ) : step ? (
@@ -306,8 +307,6 @@ function VisualizerFor({ problem, solved, onSolved, onClose }) {
             <button onClick={() => go(last)} title="End" aria-label="End" disabled={!steps.length}>{Icon.end}</button>
           </div>
           <div className="viz-scrub">
-            <input type="range" min={0} max={last} value={i} disabled={!steps.length}
-                   onChange={(e) => go(Number(e.target.value))} style={{ "--p": `${last ? (i / last) * 100 : 0}%` }} aria-label="Step" />
             <span className="mono viz-count">{steps.length ? `${i + 1} / ${steps.length}` : "– / –"}</span>
           </div>
           <div className="viz-speed" role="group" aria-label="Speed">
